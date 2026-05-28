@@ -1,0 +1,1883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Risk Graph Gazette — Pay-Per-Call API Research</title>
+<meta name="description" content="Field report on Agentic.market pricing tiers, x402 ecosystem saturation, and the shipped 16-endpoint Risk Graph pay-list." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..900,0..100,0..1&family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* =====================================================================
+     1. PRESS-RUN TOKENS
+     ===================================================================== */
+  :root {
+    /* Halloween palette: pumpkin orange on coal black with crimson edges */
+    --ink:       #050302;
+    --ink-2:     #0a0604;
+    --ink-3:     #160a06;
+    --panel:     #110a05;
+    --panel-2:   #1a0f07;
+    --panel-3:   #23150b;
+    --rule:      #3a2110;
+    --rule-soft: #251509;
+
+    --paper:     #faf2dd;
+    --paper-2:   #e6d6b5;
+    --mute:      #cbb692;   /* brightened for readability against coal ink */
+    --mute-2:    #a08964;   /* brightened — meets stronger contrast on dark panels */
+    --dim:       #4a3826;
+
+    /* pumpkin → blood-orange ramp */
+    --ember:     #ff6a00;
+    --ember-2:   #ffaf4c;
+    --ember-3:   #c83400;
+    --ember-glow: rgba(255,106,0,0.28);
+    --ember-soft: rgba(255,106,0,0.12);
+
+    --blood:     #b91d1d;
+    --moon:      #f5e4b0;
+
+    --ok:        #7cdc84;
+    --warn:      #ffc857;
+    --bad:       #e84545;
+
+    --display: "Fraunces", "Times New Roman", Georgia, serif;
+    --sans:    "Geist", system-ui, -apple-system, sans-serif;
+    --mono:    "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+
+    --shadow-card: 0 1px 0 0 rgba(255,255,255,0.04) inset,
+                   0 -1px 0 0 rgba(0,0,0,0.4) inset,
+                   0 20px 50px -30px rgba(0,0,0,0.9);
+    --shadow-ember: 0 0 0 1px var(--ember) inset,
+                    0 18px 50px -20px rgba(255,107,26,0.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ink); color: var(--paper); }
+  body {
+    font-family: var(--sans);
+    font-size: 16.5px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--ember); color: var(--ink); }
+
+  /* =====================================================================
+     2. AMBIENT BACKGROUND LAYERS (CSS-only, pointer-safe)
+     Halloween: pumpkin glow rising from the floor, crimson edges, vignette
+     ===================================================================== */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background:
+      /* candle-glow from below */
+      radial-gradient(1100px 700px at 50% 115%, rgba(255,106,0,0.22), transparent 62%),
+      /* upper-left pumpkin halo */
+      radial-gradient(800px 600px at 10% -6%,  rgba(255,106,0,0.16), transparent 60%),
+      /* crimson dusk top-right */
+      radial-gradient(700px 520px at 95% -10%, rgba(185,29,29,0.10), transparent 60%),
+      /* deep vignette corners */
+      radial-gradient(1400px 900px at 50% 50%, transparent 55%, rgba(0,0,0,0.55) 100%);
+    pointer-events: none;
+    z-index: 1;
+  }
+  /* Fine grain via SVG turbulence — small file, multiplies for depth */
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.42 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    background-size: 220px 220px;
+    mix-blend-mode: overlay;
+    opacity: 0.55;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* =====================================================================
+     2b. COBWEB CORNER DECOR (SVG, fixed, very low opacity)
+     Top-left + top-right web silhouettes. Decorative only.
+     ===================================================================== */
+  .web {
+    position: fixed;
+    width: 240px; height: 240px;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.22;
+    color: var(--paper);
+    filter: drop-shadow(0 0 12px rgba(255,106,0,0.15));
+  }
+  .web.tl { top: 0; left: 0; }
+  .web.tr { top: 0; right: 0; transform: scaleX(-1); }
+  .web.bl { bottom: 0; left: 0; transform: scaleY(-1); opacity: 0.14; }
+  @media (max-width: 720px) { .web { width: 160px; height: 160px; opacity: 0.16; } }
+
+  /* =====================================================================
+     2c. SCROLL PROGRESS BAR (ember thread across the top)
+     ===================================================================== */
+  .scroll-thread {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--ember-3), var(--ember), var(--ember-2));
+    box-shadow: 0 0 12px var(--ember-glow);
+    z-index: 60;
+    pointer-events: none;
+    transition: width 80ms linear;
+  }
+
+  /* =====================================================================
+     2d. CURSOR SPOTLIGHT (subtle pumpkin halo following the pointer)
+     ===================================================================== */
+  .spotlight {
+    position: fixed;
+    width: 540px; height: 540px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 2;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(255,106,0,0.10), rgba(255,106,0,0.04) 35%, transparent 70%);
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  @media (hover: none) { .spotlight { display: none; } }
+
+  /* =====================================================================
+     3. FLOATING NAV (skill-spec: premium nav, not a generic top bar)
+     ===================================================================== */
+  .nav {
+    position: sticky;
+    top: 16px;
+    z-index: 50;
+    margin: 16px auto 0;
+    width: min(1080px, calc(100% - 32px));
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px 10px 18px;
+    background: rgba(15,12,8,0.7);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .nav .brand {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--paper);
+    font-weight: 600;
+  }
+  .nav .brand .mark {
+    width: 18px; height: 18px;
+    background: var(--ember);
+    border-radius: 4px;
+    box-shadow: 0 0 16px var(--ember-glow), 0 0 0 1px rgba(255,107,26,0.35);
+    animation: flicker 4.2s ease-in-out infinite;
+  }
+  .nav .brand .mark::after {
+    content: "";
+    display: block;
+    width: 6px; height: 6px;
+    background: var(--ink);
+    margin: 6px 0 0 6px;
+  }
+  /* Candle / jack-o-lantern flicker — applied to ember accents */
+  @keyframes flicker {
+    0%, 100% { filter: brightness(1) saturate(1); }
+    18%      { filter: brightness(1.25) saturate(1.1); }
+    22%      { filter: brightness(0.85) saturate(0.95); }
+    40%      { filter: brightness(1.15) saturate(1.05); }
+    62%      { filter: brightness(0.92) saturate(1); }
+    78%      { filter: brightness(1.18) saturate(1.08); }
+  }
+  .ember-flicker { animation: flicker 5.8s ease-in-out infinite; }
+  .nav ul {
+    display: flex; gap: 4px; margin: 0; padding: 0; list-style: none;
+  }
+  .nav ul li a {
+    display: inline-block;
+    padding: 6px 12px;
+    color: var(--mute);
+    text-decoration: none;
+    border-radius: 999px;
+    transition: color 160ms, background 160ms;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 11px;
+  }
+  .nav ul li a:hover { color: var(--ember); background: rgba(255,107,26,0.07); }
+  .nav .issue {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--mute-2);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  @media (max-width: 760px) {
+    .nav ul { display: none; }
+  }
+
+  /* =====================================================================
+     4. PAGE FRAME
+     ===================================================================== */
+  .page {
+    position: relative;
+    z-index: 3;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 8px 28px 28px;   /* trimmed: the colophon already supplies breathing room */
+  }
+  @media (max-width: 720px) { .page { padding: 4px 18px 24px; } }
+
+  /* =====================================================================
+     5. HERO (cinematic-center, ultra-wide title, two underline-CTAs)
+     ===================================================================== */
+  .hero {
+    margin-top: 96px;
+    text-align: center;
+    display: grid;
+    place-items: center;
+    gap: 22px;
+  }
+  .hero .kicker {
+    display: inline-flex; align-items: center; gap: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ember);
+    margin: 0;
+  }
+  .hero .kicker::before, .hero .kicker::after {
+    content: ""; width: 36px; height: 1px; background: var(--ember); opacity: 0.7;
+  }
+  .hero h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-variation-settings: "opsz" 144, "SOFT" 50, "WONK" 1;
+    font-feature-settings: "ss01" 1, "ss02" 1;  /* alt 'a' + curled tails for Halloween character */
+    font-size: clamp(2.6rem, 7.2vw, 6rem);
+    line-height: 1.0;
+    letter-spacing: -0.018em;
+    margin: 0;
+    max-width: 18ch;
+    text-wrap: balance;
+    color: var(--paper);
+  }
+  .hero h1 .ember {
+    color: var(--ember);
+    font-style: italic;
+    font-variation-settings: "opsz" 144, "SOFT" 60, "WONK" 1;
+  }
+  .hero h1 .strike {
+    position: relative;
+    display: inline-block;
+  }
+  .hero h1 .strike::after {
+    content: "";
+    position: absolute;
+    left: -2%; right: -2%;
+    bottom: 18%;
+    height: 6%;
+    background: linear-gradient(90deg, var(--ember-3), var(--ember), var(--ember-2));
+    transform: skewY(-2deg);
+    opacity: 0.95;
+    z-index: -1;
+    box-shadow: 0 0 22px var(--ember-glow);
+  }
+  .hero .lede {
+    font-family: var(--sans);
+    font-size: clamp(1.05rem, 1.45vw, 1.2rem);
+    line-height: 1.6;
+    color: var(--paper-2);   /* brighter for the hero subhead */
+    max-width: 58ch;
+    margin: 0;
+  }
+  .hero .lede strong { color: var(--paper); font-weight: 500; }
+  .hero .cta-row {
+    display: flex; gap: 18px; flex-wrap: wrap; justify-content: center;
+    margin-top: 8px;
+  }
+  .hero .cta {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 12px 18px;
+    border: 1.5px solid var(--rule);
+    color: var(--paper);
+    background: transparent;
+    transition: all 180ms;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .hero .cta.primary {
+    background: var(--ember);
+    color: var(--ink);
+    border-color: var(--ember);
+    font-weight: 600;
+  }
+  .hero .cta.primary:hover {
+    background: var(--ember-2);
+    border-color: var(--ember-2);
+    transform: translateY(-1px);
+  }
+  .hero .cta:not(.primary):hover {
+    border-color: var(--ember);
+    color: var(--ember);
+  }
+
+  /* =====================================================================
+     6. KPI STRIP (post-hero, its own section — per skill: stats not in hero)
+     ===================================================================== */
+  .kpis {
+    margin: 110px 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border-top: 2px solid var(--rule);
+    border-bottom: 2px solid var(--rule);
+    list-style: none;
+    padding: 0;
+  }
+  .kpis li {
+    padding: 28px 26px 30px;
+    border-right: 1px solid var(--rule);
+    position: relative;
+  }
+  .kpis li:last-child { border-right: none; }
+  .kpis li::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    height: 3px; width: 30%;
+    background: var(--ember);
+    transform: translateY(-50%);
+    transition: width 240ms ease;
+  }
+  .kpis li:hover::before { width: 100%; }
+  .kpis .k {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--mute);
+  }
+  .kpis .v {
+    margin-top: 12px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-variation-settings: "opsz" 144, "SOFT" 25, "WONK" 0;
+    font-feature-settings: "tnum" 1, "lnum" 1, "ss01" 1;  /* tabular lining figures + alt curls */
+    font-size: clamp(2.1rem, 3.6vw, 3rem);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--paper);
+  }
+  .kpis .v .ember { color: var(--ember); }
+  .kpis .note {
+    margin-top: 10px;
+    font-family: var(--sans);
+    font-size: 13.5px;
+    color: var(--mute);
+  }
+  @media (max-width: 720px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .kpis li:nth-child(2) { border-right: none; }
+    .kpis li:nth-child(1), .kpis li:nth-child(2) { border-bottom: 1px solid var(--rule); }
+  }
+
+  /* =====================================================================
+     7. CHAPTER (heading + dek, sticky Roman numeral on the side)
+     ===================================================================== */
+  .chapter {
+    margin: 128px 0 0;
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 32px;
+  }
+  .chapter > .rail {
+    /* Pinned by GSAP on desktop; on mobile this collapses inline above */
+    position: relative;
+  }
+  .chapter > .rail .ord {
+    font-family: var(--display);
+    font-weight: 800;
+    font-variation-settings: "opsz" 144, "SOFT" 40, "WONK" 1;
+    font-size: clamp(4rem, 7.6vw, 5.4rem);
+    line-height: 0.85;
+    letter-spacing: 0.04em;   /* positive: keeps "II" and "III" from crashing into bars */
+    color: var(--ember);
+    display: block;
+    text-shadow: 0 0 24px rgba(255,106,0,0.18);
+    /* GSAP will toggle position:fixed during pin */
+  }
+  .chapter > .rail .ord-tag {
+    display: block;
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--mute);
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    margin-left: 4px;
+    height: 120px;
+  }
+  .chapter > .body { min-width: 0; }
+  .chapter h2 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-variation-settings: "opsz" 144, "SOFT" 30, "WONK" 0;
+    font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    margin: 0 0 14px;
+    color: var(--paper);
+    max-width: 24ch;
+    text-wrap: balance;
+  }
+  .chapter h2 .ember { color: var(--ember); }
+  .chapter > .body > .dek {
+    margin: 0 0 36px;
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--paper-2);   /* was --mute — body copy needs paper-grade contrast */
+    max-width: 64ch;
+  }
+  .chapter > .body > .dek code {
+    font-family: var(--mono);
+    font-size: 13.5px;
+    background: var(--panel-2);
+    padding: 2px 6px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    color: var(--paper);
+  }
+  @media (max-width: 880px) {
+    .chapter { grid-template-columns: 1fr; gap: 16px; }
+    .chapter > .rail .ord-tag { writing-mode: horizontal-tb; transform: none; height: auto; margin-left: 0; }
+  }
+
+  /* =====================================================================
+     8. TIER LADDER (5 panels, gapless, hover physics)
+     ===================================================================== */
+  .tiers {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+  .tier {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    padding: 22px 20px 24px;
+    border-radius: 6px;
+    overflow: hidden;
+    transition: transform 240ms cubic-bezier(.2,.7,.2,1),
+                background 240ms,
+                border-color 240ms,
+                box-shadow 240ms;
+  }
+  .tier::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--ember);
+    opacity: 0.55;
+    transition: opacity 200ms, height 200ms;
+  }
+  .tier:nth-child(2)::before { opacity: 0.70; }
+  .tier:nth-child(3)::before { opacity: 0.85; }
+  .tier:nth-child(4)::before { opacity: 1.0; height: 4px; }
+  .tier:nth-child(5)::before { opacity: 1.0; height: 5px; background: linear-gradient(90deg, var(--ember), var(--ember-3)); }
+  .tier::before { animation: flicker 6.4s ease-in-out infinite; }
+  .tier:nth-child(2)::before { animation-delay: -1.2s; }
+  .tier:nth-child(3)::before { animation-delay: -2.4s; }
+  .tier:nth-child(4)::before { animation-delay: -3.6s; }
+  .tier:nth-child(5)::before { animation-delay: -4.8s; }
+  .page-card h3 .pip { animation: flicker 5.2s ease-in-out infinite; }
+  .hero .kicker { animation: flicker 7.2s ease-in-out infinite; }
+  .tier:hover {
+    transform: translateY(-4px);
+    background: var(--panel-2);
+    border-color: rgba(255,107,26,0.35);
+    box-shadow: 0 30px 60px -30px rgba(255,107,26,0.25);
+  }
+  .tier:hover::before { opacity: 1; height: 5px; }
+  .tier .roman {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--mute);
+    margin-bottom: 14px;
+  }
+  .tier .label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--paper);
+    margin-bottom: 6px;
+  }
+  .tier .price {
+    font-family: var(--display);
+    font-weight: 700;
+    font-variation-settings: "opsz" 144, "SOFT" 30, "WONK" 0;
+    font-size: clamp(1.4rem, 2.4vw, 1.95rem);
+    line-height: 1;
+    letter-spacing: -0.025em;
+    color: var(--ember);
+    margin: 6px 0 18px;
+  }
+  .tier .examples {
+    font-family: var(--sans);
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--paper);
+  }
+  .tier .examples span {
+    display: block;
+    margin-top: 6px;
+    font-size: 13.5px;
+    color: var(--paper-2);
+  }
+  @media (max-width: 1080px) { .tiers { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 680px)  { .tiers { grid-template-columns: repeat(2, 1fr); } }
+
+  /* =====================================================================
+     9. INKBAR CHART (saturation)
+     ===================================================================== */
+  .sat {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .sat-row {
+    display: grid;
+    grid-template-columns: 240px 1fr 130px 130px;
+    align-items: center;
+    gap: 20px;
+    padding: 22px 24px;
+    border-bottom: 1px solid var(--rule-soft);
+    transition: background 180ms;
+  }
+  .sat-row:last-child { border-bottom: none; }
+  .sat-row:hover { background: var(--panel-2); }
+  .sat-row .name {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--paper);
+  }
+  .sat-bar {
+    position: relative;
+    height: 14px;
+    background: var(--ink-3);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .sat-bar .fill {
+    position: absolute; inset: 0 auto 0 0;
+    background: linear-gradient(90deg, var(--ember-3), var(--ember));
+    box-shadow: 0 0 18px var(--ember-glow);
+    border-radius: 2px;
+  }
+  .sat-bar .fill.gap {
+    background: repeating-linear-gradient(45deg, var(--ember) 0 6px, var(--ember-3) 6px 9px);
+  }
+  .sat-row .range {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--mute);
+    text-align: right;
+  }
+  .sat-row .badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 6px 10px;
+    border: 1px solid var(--rule);
+    background: var(--ink-3);
+    color: var(--mute);
+    border-radius: 4px;
+  }
+  .badge.b-hot { background: rgba(232,69,69,0.12); border-color: rgba(232,69,69,0.4); color: #ffa1a1; }
+  .badge.b-med { background: rgba(255,200,87,0.10); border-color: rgba(255,200,87,0.35); color: var(--warn); }
+  .badge.b-low { background: rgba(124,220,132,0.10); border-color: rgba(124,220,132,0.35); color: var(--ok); }
+  .badge.b-gap { background: var(--ember); border-color: var(--ember); color: var(--ink); font-weight: 700; }
+
+  @media (max-width: 880px) {
+    .sat-row {
+      grid-template-columns: 1fr 110px;
+      row-gap: 10px;
+      padding: 18px 18px;
+    }
+    .sat-bar { grid-column: 1 / -1; order: 3; }
+    .sat-row .range { grid-column: 1; order: 4; text-align: left; }
+    .sat-row .badge { grid-column: 2; order: 4; }
+  }
+
+  /* =====================================================================
+     10. TICKER MARQUEE (between chapters — quiet, brand-y, GSAP-driven)
+     ===================================================================== */
+  .ticker {
+    margin: 64px -28px 0;
+    padding: 20px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    overflow: hidden;
+    background:
+      linear-gradient(90deg, var(--ink) 0%, transparent 6%, transparent 94%, var(--ink) 100%),
+      var(--ink-2);
+    mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+  }
+  .ticker .track {
+    display: flex;
+    gap: 56px;
+    white-space: nowrap;
+    will-change: transform;
+  }
+  .ticker .item {
+    display: inline-flex; align-items: center; gap: 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mute);
+  }
+  .ticker .item .dot { width: 6px; height: 6px; background: var(--ember); border-radius: 50%; box-shadow: 0 0 10px var(--ember-glow); }
+  .ticker .item strong { color: var(--paper); font-weight: 600; }
+  .ticker .item .ember { color: var(--ember); font-weight: 600; }
+
+  /* =====================================================================
+     11. PULL QUOTE
+     ===================================================================== */
+  .pullquote {
+    margin: 36px 0 36px;
+    padding: 36px 0 12px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--display);
+    font-weight: 600;
+    font-variation-settings: "opsz" 144, "SOFT" 30, "WONK" 0;
+    font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: var(--paper);
+    max-width: 28ch;
+    text-wrap: balance;
+    position: relative;
+  }
+  .pullquote::before {
+    content: "\201C";
+    position: absolute;
+    top: -0.1em; left: -0.3em;
+    font-size: 5em;
+    line-height: 1;
+    color: var(--ember);
+    opacity: 0.4;
+  }
+  .pullquote .ember { color: var(--ember); }
+
+  /* =====================================================================
+     12. SPREAD (2 cards — most consumed vs gaps)
+     ===================================================================== */
+  .spread {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .page-card {
+    background:
+      radial-gradient(280px 200px at 92% -10%, rgba(255,106,0,0.10), transparent 70%),
+      var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 28px 26px 30px;
+    position: relative;
+    overflow: hidden;
+  }
+  /* Subtle bat silhouette decor — extreme corner, low opacity */
+  .page-card::after {
+    content: "";
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 56px; height: 28px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 28'><path fill='%23ff6a00' opacity='0.35' d='M28 8c-1.6-3.4-4.4-5.4-7.5-6 1.2 1.6 1.7 3.4 1.5 5.2C20 5.5 18.4 4.4 16 4c1 1.6 1.5 3.4 1.4 5.4-2-1.5-4.2-2-6.4-1.4 1.8 1.4 2.8 3 3.2 4.7-2.2-.4-4.2 0-6 1 2.4.4 4.4 1.6 5.6 3.4 1.6 2.4 4.6 3.8 8 3.8 1.8 0 3.4-.4 4.6-1 1.2-.6 2-.6 3.2 0 1.2.6 2.8 1 4.6 1 3.4 0 6.4-1.4 8-3.8 1.2-1.8 3.2-3 5.6-3.4-1.8-1-3.8-1.4-6-1 .4-1.7 1.4-3.3 3.2-4.7-2.2-.6-4.4-.1-6.4 1.4-.1-2 .4-3.8 1.4-5.4-2.4.4-4 1.5-6 3.2-.2-1.8.3-3.6 1.5-5.2C32.4 2.6 29.6 4.6 28 8z'/></svg>");
+    background-size: contain;
+    background-repeat: no-repeat;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+  .page-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--ember);
+    opacity: 0.6;
+  }
+  .page-card.gap::before { background: var(--warn); }
+  .page-card h3 {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--paper);
+    margin: 0 0 22px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .page-card h3 .pip {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--ember);
+    box-shadow: 0 0 12px var(--ember-glow);
+  }
+  .page-card.gap h3 .pip { background: var(--warn); box-shadow: 0 0 12px rgba(255,200,87,0.4); }
+  .page-card ul { list-style: none; padding: 0; margin: 0; }
+  .page-card li {
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--paper);
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .page-card li:last-child { border-bottom: none; }
+  .page-card li strong { font-weight: 600; color: var(--paper); }
+  .page-card li .mute  { color: var(--mute); }
+  .page-card li em     { color: var(--ember); font-style: normal; font-weight: 500; }
+
+  @media (max-width: 880px) {
+    .spread { grid-template-columns: 1fr; }
+  }
+
+  /* =====================================================================
+     13. LEGEND
+     ===================================================================== */
+  .legend {
+    display: flex; flex-wrap: wrap;
+    gap: 12px 22px;
+    margin: 0 0 24px;
+    padding: 0; list-style: none;
+  }
+  .legend li {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--paper-2);
+  }
+  .legend .swatch {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    border: 1px solid var(--rule);
+  }
+  .legend .s-disc { background: rgba(255,107,26,0.12); border-color: rgba(255,107,26,0.4); }
+  .legend .s-std  { background: rgba(255,107,26,0.30); border-color: rgba(255,107,26,0.6); }
+  .legend .s-prem { background: rgba(255,107,26,0.55); border-color: var(--ember); }
+  .legend .s-hvy  { background: var(--ember); border-color: var(--ember); }
+
+  /* =====================================================================
+     14. LEDGER TABLE (the 16 endpoints — built for fast scanning)
+     ===================================================================== */
+  .ledger-wrap {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .ledger-scroll {
+    overflow-x: auto;
+  }
+  table.ledger {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--sans);
+    font-size: 14.5px;
+  }
+  table.ledger th {
+    text-align: left;
+    background: var(--ink-3);
+    color: var(--mute);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 500;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--rule);
+  }
+  table.ledger tr.section-row td {
+    background: linear-gradient(90deg, rgba(255,107,26,0.18), rgba(255,107,26,0.03));
+    color: var(--ember);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 12px 20px;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  table.ledger tr.section-row .price-band {
+    color: var(--mute);
+    margin-left: 16px;
+    font-weight: 400;
+  }
+  table.ledger tr.section-row.heavy td {
+    background: linear-gradient(90deg, var(--ember), rgba(255,107,26,0.6));
+    color: var(--ink);
+  }
+  table.ledger tr.section-row.heavy .price-band { color: rgba(10,9,7,0.7); }
+  table.ledger td {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top;
+    color: var(--paper);
+  }
+  table.ledger tr:last-child td { border-bottom: none; }
+  table.ledger td.endpoint {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--paper);
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  table.ledger td.endpoint .verb {
+    background: var(--panel-3);
+    color: var(--ember);
+    font-size: 10px;
+    padding: 2px 6px;
+    margin-right: 10px;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+    border-radius: 3px;
+    border: 1px solid rgba(255,107,26,0.25);
+  }
+  table.ledger td.desc {
+    font-family: var(--sans);
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--paper);
+    max-width: 460px;
+  }
+  table.ledger td.desc code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: var(--panel-3);
+    padding: 1px 6px;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    color: var(--ember);
+  }
+  table.ledger td.desc .why {
+    display: block;
+    margin-top: 6px;
+    color: var(--mute);
+    font-size: 13px;
+  }
+  table.ledger td.price-cell {
+    font-family: var(--display);
+    font-weight: 700;
+    font-variation-settings: "opsz" 144, "SOFT" 30, "WONK" 0;
+    font-size: 22px;
+    color: var(--ember);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    text-align: right;
+    padding-right: 28px;
+  }
+  table.ledger td.anchor {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--mute);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  table.ledger tr.endpoint-row { transition: background 180ms; }
+  table.ledger tr.endpoint-row:hover td { background: var(--panel-2); }
+  table.ledger tr.endpoint-row:hover td.endpoint { color: var(--ember); }
+
+  /* =====================================================================
+     15. MANIFESTO (closing card)
+     ===================================================================== */
+  .manifesto {
+    margin-top: 56px;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 44px 44px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .manifesto::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--ember), transparent);
+  }
+  .manifesto::after {
+    content: "";
+    position: absolute;
+    right: -120px; top: -120px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(255,107,26,0.25), transparent 65%);
+    pointer-events: none;
+  }
+  .manifesto h3 {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ember);
+    margin: 0 0 16px;
+  }
+  .manifesto .lede-line {
+    font-family: var(--display);
+    font-weight: 700;
+    font-variation-settings: "opsz" 144, "SOFT" 30, "WONK" 0;
+    font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: var(--paper);
+    margin: 0 0 32px;
+    max-width: 36ch;
+    text-wrap: balance;
+  }
+  .manifesto ul {
+    list-style: none; padding: 0; margin: 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 22px 48px;
+  }
+  .manifesto ul li {
+    font-family: var(--sans);
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--paper);
+    border-top: 1px solid var(--rule);
+    padding-top: 14px;
+  }
+  .manifesto ul li strong {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ember);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  @media (max-width: 720px) {
+    .manifesto { padding: 32px 24px 36px; }
+    .manifesto ul { grid-template-columns: 1fr; gap: 20px; }
+  }
+
+  /* =====================================================================
+     16. COLOPHON FOOTER
+     ===================================================================== */
+  .colophon {
+    margin-top: 72px;
+    padding-top: 32px;
+    padding-bottom: 8px;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 28px;
+    align-items: end;
+  }
+  .colophon .end-mark {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ember);
+    margin-bottom: 12px;
+  }
+  .colophon .end-mark::before, .colophon .end-mark::after { content: " — "; color: var(--mute-2); }
+  .colophon p {
+    margin: 0 0 8px;
+    font-family: var(--sans);
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--paper-2);
+  }
+  .colophon a {
+    color: var(--ember);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255,107,26,0.4);
+  }
+  .colophon a:hover { border-color: var(--ember); }
+  .colophon .stamp {
+    border: 2px solid var(--ember);
+    color: var(--ember);
+    padding: 14px 18px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    transform: rotate(-2.5deg);
+    line-height: 1.4;
+    text-align: center;
+    box-shadow: 0 0 24px rgba(255,107,26,0.12);
+  }
+  .colophon .stamp strong {
+    display: block;
+    font-size: 14px;
+    letter-spacing: 0.18em;
+    color: var(--paper);
+    margin-bottom: 4px;
+  }
+  @media (max-width: 720px) {
+    .colophon { grid-template-columns: 1fr; }
+    .colophon .stamp { justify-self: start; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ====================================================================
+     SPOOKY DECOR — cobwebs (top-left, top-right, bottom-left),
+     scroll progress thread, cursor spotlight. All decorative.
+     ==================================================================== -->
+<svg class="web tl" viewBox="0 0 240 240" aria-hidden="true">
+  <g fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round">
+    <path d="M0 0 L240 240"/>
+    <path d="M0 0 L240 120"/>
+    <path d="M0 0 L240 60"/>
+    <path d="M0 0 L240 0"/>
+    <path d="M0 0 L180 240"/>
+    <path d="M0 0 L120 240"/>
+    <path d="M0 0 L60 240"/>
+    <path d="M0 0 L0 240"/>
+    <path d="M0 30 Q 25 26 50 32 T 100 36 T 150 42 T 200 48 T 240 56" opacity="0.9"/>
+    <path d="M0 60 Q 30 56 60 64 T 120 72 T 180 84 T 240 96" opacity="0.85"/>
+    <path d="M0 100 Q 40 94 80 106 T 160 122 T 240 140" opacity="0.8"/>
+    <path d="M0 150 Q 50 146 100 160 T 200 184 T 240 200" opacity="0.7"/>
+    <path d="M0 200 Q 60 196 120 212 T 240 240" opacity="0.55"/>
+  </g>
+</svg>
+<svg class="web tr" viewBox="0 0 240 240" aria-hidden="true">
+  <g fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round">
+    <path d="M0 0 L240 240"/>
+    <path d="M0 0 L240 120"/>
+    <path d="M0 0 L240 60"/>
+    <path d="M0 0 L240 0"/>
+    <path d="M0 0 L180 240"/>
+    <path d="M0 0 L120 240"/>
+    <path d="M0 0 L60 240"/>
+    <path d="M0 0 L0 240"/>
+    <path d="M0 30 Q 25 26 50 32 T 100 36 T 150 42 T 200 48 T 240 56" opacity="0.9"/>
+    <path d="M0 60 Q 30 56 60 64 T 120 72 T 180 84 T 240 96" opacity="0.85"/>
+    <path d="M0 100 Q 40 94 80 106 T 160 122 T 240 140" opacity="0.8"/>
+    <path d="M0 150 Q 50 146 100 160 T 200 184 T 240 200" opacity="0.7"/>
+  </g>
+</svg>
+<svg class="web bl" viewBox="0 0 240 240" aria-hidden="true">
+  <g fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round">
+    <path d="M0 0 L240 240"/>
+    <path d="M0 0 L240 120"/>
+    <path d="M0 0 L240 60"/>
+    <path d="M0 0 L120 240"/>
+    <path d="M0 0 L60 240"/>
+    <path d="M0 40 Q 30 36 60 46 T 120 56 T 240 76" opacity="0.7"/>
+    <path d="M0 90 Q 40 86 80 100 T 160 120 T 240 140" opacity="0.6"/>
+  </g>
+</svg>
+<div class="scroll-thread" id="scrollThread" aria-hidden="true"></div>
+<div class="spotlight" id="spotlight" aria-hidden="true"></div>
+
+<!-- ====================================================================
+     FLOATING NAV (premium, sticky pill)
+     ==================================================================== -->
+<nav class="nav" aria-label="Primary">
+  <a class="brand" href="#top">
+    <span class="mark" aria-hidden="true"></span>
+    <span>The Risk Graph Gazette</span>
+  </a>
+  <ul>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#saturation">Saturation</a></li>
+    <li><a href="#demand">Demand</a></li>
+    <li><a href="#paylist">Pay-list</a></li>
+  </ul>
+  <span class="issue">Vol. 001 · No. 04</span>
+</nav>
+
+<div class="page" id="top">
+
+  <!-- ==================================================================
+       HERO (cinematic-center)
+       ================================================================== -->
+  <section class="hero" aria-labelledby="lede-heading">
+    <p class="kicker">Research · Agentic.market · x402 ecosystem</p>
+    <h1 id="lede-heading">
+      Pay-per-call API pricing for <span class="ember"><span class="strike">AI agents</span></span>
+    </h1>
+    <p class="lede">
+      Pricing tiers, category saturation, and gaps on <strong>Agentic.market</strong> — used to size endpoints for a <strong>YO Protocol pay-list</strong>.
+    </p>
+    <div class="cta-row">
+      <a class="cta primary" href="#paylist">Skip to the pay-list <span aria-hidden="true">→</span></a>
+      <a class="cta" href="#saturation">View the saturation map <span aria-hidden="true">↓</span></a>
+    </div>
+  </section>
+
+  <!-- ==================================================================
+       KPIs
+       ================================================================== -->
+  <ul class="kpis" aria-label="Ecosystem statistics">
+    <li>
+      <div class="k">Listed services</div>
+      <div class="v"><span class="num" data-count="915">915</span></div>
+      <div class="note">on Agentic.market</div>
+    </li>
+    <li>
+      <div class="k">Active agents (Apr 26)</div>
+      <div class="v"><span class="ember">~</span><span class="num" data-count="69">69</span>K</div>
+      <div class="note">across x402 ecosystem</div>
+    </li>
+    <li>
+      <div class="k">Cumulative volume</div>
+      <div class="v"><span class="ember">~$</span><span class="num" data-count="50">50</span>M</div>
+      <div class="note">165M txs · USDC settled</div>
+    </li>
+    <li>
+      <div class="k">Avg payment</div>
+      <div class="v">$<span class="num" data-count="0.20" data-decimals="2">0.20</span></div>
+      <div class="note">micropayment scale</div>
+    </li>
+  </ul>
+
+  <!-- ==================================================================
+       I — PRICING TIERS
+       ================================================================== -->
+  <section class="chapter" id="pricing">
+    <div class="rail">
+      <span class="ord">I</span>
+      <span class="ord-tag">Pricing</span>
+    </div>
+    <div class="body">
+      <h2>Five bands. <span class="ember">Every</span> service prices into one of them.</h2>
+      <p class="dek">
+        Use these as anchors when sizing your own endpoints. The 5-tier ladder spans 4 orders of magnitude — from $0.001 commodity calls to $10+ heavy compute.
+      </p>
+
+      <div class="tiers">
+        <article class="tier">
+          <div class="roman">Band I</div>
+          <div class="label">Commodity</div>
+          <div class="price">$0.001</div>
+          <div class="examples">
+            LLM calls · basic search
+            <span>Claude, GPT, Exa, Hyperbrowser</span>
+          </div>
+        </article>
+
+        <article class="tier">
+          <div class="roman">Band II</div>
+          <div class="label">Standard data</div>
+          <div class="price">$0.01</div>
+          <div class="examples">
+            Prices, scraping, lookups
+            <span>CoinGecko, CMC, Firecrawl, Wolfram</span>
+          </div>
+        </article>
+
+        <article class="tier">
+          <div class="roman">Band III</div>
+          <div class="label">Premium</div>
+          <div class="price">$0.05 – $0.10</div>
+          <div class="examples">
+            Synthesis, specialty inference
+            <span>Perplexity premium, Magnific</span>
+          </div>
+        </article>
+
+        <article class="tier">
+          <div class="roman">Band IV</div>
+          <div class="label">Research-grade</div>
+          <div class="price">$0.25 – $1.00</div>
+          <div class="examples">
+            Analytics, image gen, audio
+            <span>Messari, EMC2, Deepgram, fal.ai</span>
+          </div>
+        </article>
+
+        <article class="tier">
+          <div class="roman">Band V</div>
+          <div class="label">Heavy compute</div>
+          <div class="price">$1 – $10+</div>
+          <div class="examples">
+            Deep analytics, GPU, phone
+            <span>Nansen, QuickNode archive, StablePhone</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================================
+       TICKER MARQUEE
+       ================================================================== -->
+  <div class="ticker" aria-hidden="true">
+    <div class="track" id="ticker-track">
+      <span class="item"><span class="dot"></span>915 services listed</span>
+      <span class="item"><strong>~69K</strong> active agents</span>
+      <span class="item"><span class="ember">~$50M</span> cumulative USDC</span>
+      <span class="item"><span class="dot"></span>165M transactions</span>
+      <span class="item">avg payment <strong>$0.20</strong></span>
+      <span class="item"><span class="ember">x402</span> · USDC on Base mainnet</span>
+      <span class="item">trading / DeFi <strong>wide-open gap</strong></span>
+      <span class="item"><span class="dot"></span>compiled 2026-05-25</span>
+      <!-- duplicated for seamless loop -->
+      <span class="item"><span class="dot"></span>915 services listed</span>
+      <span class="item"><strong>~69K</strong> active agents</span>
+      <span class="item"><span class="ember">~$50M</span> cumulative USDC</span>
+      <span class="item"><span class="dot"></span>165M transactions</span>
+      <span class="item">avg payment <strong>$0.20</strong></span>
+      <span class="item"><span class="ember">x402</span> · USDC on Base mainnet</span>
+      <span class="item">trading / DeFi <strong>wide-open gap</strong></span>
+      <span class="item"><span class="dot"></span>compiled 2026-05-25</span>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       II — SATURATION
+       ================================================================== -->
+  <section class="chapter" id="saturation">
+    <div class="rail">
+      <span class="ord">II</span>
+      <span class="ord-tag">Saturation</span>
+    </div>
+    <div class="body">
+      <h2>Where is the market <span class="ember">crowded</span>, and where is it empty?</h2>
+      <p class="dek">
+        Bar length = relative service density on Agentic.market. The bottom row — Trading / DeFi — is the headline finding: a wide-open gap.
+      </p>
+
+      <div class="sat" role="table" aria-label="Category saturation">
+
+        <div class="sat-row" role="row">
+          <div class="name" role="cell">Inference (LLM)</div>
+          <div class="sat-bar" role="cell"><span class="fill" style="width:95%"></span></div>
+          <div class="range" role="cell">$0.001 – $5</div>
+          <div class="badge b-hot" role="cell">Saturated</div>
+        </div>
+
+        <div class="sat-row" role="row">
+          <div class="name" role="cell">Data</div>
+          <div class="sat-bar" role="cell"><span class="fill" style="width:88%"></span></div>
+          <div class="range" role="cell">$0.01 – $10</div>
+          <div class="badge b-hot" role="cell">High</div>
+        </div>
+
+        <div class="sat-row" role="row">
+          <div class="name" role="cell">Search / web</div>
+          <div class="sat-bar" role="cell"><span class="fill" style="width:45%"></span></div>
+          <div class="range" role="cell">$0.001 – $0.50</div>
+          <div class="badge b-med" role="cell">Medium</div>
+        </div>
+
+        <div class="sat-row" role="row">
+          <div class="name" role="cell">Infrastructure</div>
+          <div class="sat-bar" role="cell"><span class="fill" style="width:38%"></span></div>
+          <div class="range" role="cell">$0.01 – $10</div>
+          <div class="badge b-med" role="cell">Medium</div>
+        </div>
+
+        <div class="sat-row" role="row">
+          <div class="name" role="cell">Media (audio / image / video)</div>
+          <div class="sat-bar" role="cell"><span class="fill" style="width:32%"></span></div>
+          <div class="range" role="cell">$0.01 – $1</div>
+          <div class="badge b-low" role="cell">Low–Med</div>
+        </div>
+
+        <div class="sat-row" role="row">
+          <div class="name" role="cell">Social / comms</div>
+          <div class="sat-bar" role="cell"><span class="fill" style="width:28%"></span></div>
+          <div class="range" role="cell">$0.005 – $20</div>
+          <div class="badge b-low" role="cell">Low</div>
+        </div>
+
+        <div class="sat-row" role="row">
+          <div class="name" role="cell">Trading / DeFi</div>
+          <div class="sat-bar" role="cell"><span class="fill gap" style="width:6%"></span></div>
+          <div class="range" role="cell">$0.01 only (1 service)</div>
+          <div class="badge b-gap" role="cell">Wide-open gap</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================================
+       III — DEMAND (pull quote + spread)
+       ================================================================== -->
+  <section class="chapter" id="demand">
+    <div class="rail">
+      <span class="ord">III</span>
+      <span class="ord-tag">Demand</span>
+    </div>
+    <div class="body">
+      <h2>What agents <span class="ember">actually</span> consume.</h2>
+      <p class="dek">
+        Inferred from category density, x402 transaction data, and which services are featured in agent stacks.
+      </p>
+
+      <blockquote class="pullquote">
+        The top earners are <span class="ember">analytics over data</span>, not raw data.
+      </blockquote>
+
+      <div class="spread">
+        <article class="page-card">
+          <h3><span class="pip"></span>Most consumed</h3>
+          <ul>
+            <li><strong>Crypto market data</strong> <span class="mute">— CoinGecko is the canonical anchor at $0.01</span></li>
+            <li><strong>LLM inference</strong> <span class="mute">— race-to-the-bottom at $0.001</span></li>
+            <li><strong>Web search + scraping</strong> <span class="mute">— Exa, Firecrawl, Perplexity — fresh context demand</span></li>
+            <li><strong>Wallet / onchain analytics</strong> <span class="mute">— Nansen, EMC2, Allium — high revenue/call</span></li>
+            <li><strong>Top earners on x402:</strong> AInalyst (~$350K, 493K txs), Canza (~$215K, 434K txs) — both are <em>analytics over data</em>, not raw data</li>
+          </ul>
+        </article>
+
+        <article class="page-card gap">
+          <h3><span class="pip"></span>Underserved gaps</h3>
+          <ul>
+            <li><strong>DEX execution / quote APIs</strong> <span class="mute">— only one oracle exists</span></li>
+            <li><strong>DeFi-specific data</strong> <span class="mute">— vault APYs, lending rates, restaking yields</span></li>
+            <li><strong>Risk / scoring data</strong> <span class="mute">— protocol risk, audit status, exploit history</span></li>
+            <li><strong>Streaming feeds</strong> <span class="mute">— almost everything is request/response only</span></li>
+            <li><strong>Cross-chain wallet profiling</strong> <span class="mute">— at non-Nansen prices</span></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================================
+       IV — PAY-LIST (ledger)
+       ================================================================== -->
+  <section class="chapter" id="paylist">
+    <div class="rail">
+      <span class="ord">IV</span>
+      <span class="ord-tag">Pay-list</span>
+    </div>
+    <div class="body">
+      <h2><span class="ember">Shipped</span> pay-list — Risk Graph API.</h2>
+      <p class="dek">
+        Live on Base mainnet under <code>/api/v1/agent/*</code> via the x402 paywall. 16 read endpoints; write / ETL / scoring-compute ops stay internal behind the API key guard. Tiers anchored to Agentic.market clusters.
+      </p>
+
+      <ul class="legend" aria-label="Tier legend">
+        <li><span class="swatch s-disc"></span>Discovery hook</li>
+        <li><span class="swatch s-std"></span>Standard data</li>
+        <li><span class="swatch s-prem"></span>Premium computed</li>
+        <li><span class="swatch s-hvy"></span>Heavy analytics</li>
+      </ul>
+
+      <div class="ledger-wrap">
+        <div class="ledger-scroll">
+          <table class="ledger">
+            <thead>
+              <tr>
+                <th style="width: 260px;">Endpoint</th>
+                <th>What it returns</th>
+                <th style="width: 120px; text-align: right; padding-right: 28px;">USDC</th>
+                <th style="width: 180px;">Market anchor</th>
+              </tr>
+            </thead>
+            <tbody>
+
+              <tr class="section-row"><td colspan="4">Band I · Discovery hooks <span class="price-band">$0.001 each</span></td></tr>
+
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/schema</td>
+                <td class="desc">Graph schema definition (static, cached)<span class="why">Entry-point for agents to discover what data is available</span></td>
+                <td class="price-cell">$0.001</td>
+                <td class="anchor">Claude, Exa</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/stats</td>
+                <td class="desc">Node + edge counts across graph<span class="why">Quick health/size signal — agents use to decide query scope</span></td>
+                <td class="price-cell">$0.001</td>
+                <td class="anchor">Claude, Exa</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/chains</td>
+                <td class="desc">All chains with risk scores, sortable<span class="why">Discovery loop hook — cheap enough to call on every session start</span></td>
+                <td class="price-cell">$0.001</td>
+                <td class="anchor">Claude, Exa</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/protocols</td>
+                <td class="desc">All protocols with risk scores, sortable<span class="why">Discovery hook — pairs with /agent/chains to orient the agent</span></td>
+                <td class="price-cell">$0.001</td>
+                <td class="anchor">Claude, Exa</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/search</td>
+                <td class="desc">Full-text node search by name/label<span class="why">Natural-language agent queries land here first</span></td>
+                <td class="price-cell">$0.001</td>
+                <td class="anchor">Exa basic</td>
+              </tr>
+
+              <tr class="section-row"><td colspan="4">Band II · Standard data <span class="price-band">$0.01 each</span></td></tr>
+
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/assets</td>
+                <td class="desc">All scored assets with risk tiers, sortable + filterable<span class="why">Core list — matches CoinGecko's price list tier in value to agents</span></td>
+                <td class="price-cell">$0.01</td>
+                <td class="anchor">CoinGecko</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/pools</td>
+                <td class="desc">All risk-scored pools, sortable + filterable<span class="why">Primary agent payload — defaults to <code>totalTvl desc</code> on the paid surface</span></td>
+                <td class="price-cell">$0.01</td>
+                <td class="anchor">CoinGecko</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/nodes</td>
+                <td class="desc">Paginated nodes by label / protocol / network<span class="why">Structured exploration — agents enumerate nodes before drilling in</span></td>
+                <td class="price-cell">$0.01</td>
+                <td class="anchor">CoinGecko</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/scores/:nodeId</td>
+                <td class="desc">Raw risk score + tier + penalty for one node<span class="why">Point lookup — agents fetch this in bulk for portfolio screening</span></td>
+                <td class="price-cell">$0.01</td>
+                <td class="anchor">CoinGecko, Allium</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/scorecards</td>
+                <td class="desc">All scoring rubrics / question sets<span class="why">Agents use to understand how scores are constructed</span></td>
+                <td class="price-cell">$0.01</td>
+                <td class="anchor">CoinGecko</td>
+              </tr>
+
+              <tr class="section-row"><td colspan="4">Band III · Premium computed <span class="price-band">$0.05 — $0.10</span></td></tr>
+
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/node/:nodeId</td>
+                <td class="desc">Single node + full 1-hop neighborhood (edges in/out)<span class="why">Graph walk — computed, not a simple lookup; reveals counterparty exposure</span></td>
+                <td class="price-cell">$0.05</td>
+                <td class="anchor">Perplexity premium</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/compare</td>
+                <td class="desc">Time-series metric comparison across 1–90 days (snapshots)<span class="why">Temporal analytics — requires snapshot aggregation, meaningfully more expensive</span></td>
+                <td class="price-cell">$0.05</td>
+                <td class="anchor">Perplexity premium</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/scores/:nodeId/explain</td>
+                <td class="desc">Full recursive score breakdown — component scores, missing questions, composite traversal<span class="why">Research-grade output — recursive traversal of the score graph for a single node</span></td>
+                <td class="price-cell">$0.10</td>
+                <td class="anchor">Messari</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/status</td>
+                <td class="desc">Scoring completion overview — total nodes, complete, incomplete, unscored<span class="why">Full table scan aggregation — expensive to serve, niche but valuable to researchers</span></td>
+                <td class="price-cell">$0.10</td>
+                <td class="anchor">Messari</td>
+              </tr>
+
+              <tr class="section-row heavy"><td colspan="4">Band IV · Heavy traversal <span class="price-band">$0.75 each · no peer on Agentic.market</span></td></tr>
+
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/dependencies</td>
+                <td class="desc">Dependency-chain path-finding from a node, optionally toward a target asset, up to 10 hops<span class="why">Path algorithm + walk cache — reveals collateral concentration and contagion paths</span></td>
+                <td class="price-cell">$0.75</td>
+                <td class="anchor">Messari, EMC2</td>
+              </tr>
+              <tr class="endpoint-row">
+                <td class="endpoint"><span class="verb">GET</span>/api/v1/agent/subgraph</td>
+                <td class="desc">Full subgraph extraction from a node, configurable depth (up to 5 hops)<span class="why">Heaviest read — deep graph traversal. No comparable service exists on Agentic.market</span></td>
+                <td class="price-cell">$0.75</td>
+                <td class="anchor">Nansen mid-tier</td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===========================================================
+           MANIFESTO
+           =========================================================== -->
+      <div class="manifesto">
+        <h3>What shipped — and why</h3>
+        <p class="lede-line">
+          A read-only surface for AI agents, priced by graph-walk cost — not by what the market would bear.
+        </p>
+        <ul>
+          <li>
+            <strong>Five $0.001 discovery hooks</strong>
+            Schema, stats, chains, protocols, search — let agents index the surface without friction. Call-on-session-start cheap.
+          </li>
+          <li>
+            <strong>Five $0.01 core lookups</strong>
+            Match CoinGecko's pricing for comparable data — full listings + per-node score reads.
+          </li>
+          <li>
+            <strong>Two $0.05 computed reads</strong>
+            Reflect real graph-walk and snapshot-aggregation cost — 1-hop neighborhood and time-series compare.
+          </li>
+          <li>
+            <strong>Two $0.10 research-grade endpoints</strong>
+            Recursive score explain and graph-wide scoring status — Messari premium-data territory.
+          </li>
+          <li>
+            <strong>Two $0.75 heavy-traversal endpoints</strong>
+            Dependency paths and full subgraph extraction. No competitor on Agentic.market — priced defensively to cover Neo4j cost and signal value.
+          </li>
+          <li>
+            <strong>Internal-only stays internal</strong>
+            Write, ETL, scoring-compute and admin endpoints sit behind the API key guard. The paid surface is read-only.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================================
+       COLOPHON FOOTER
+       ================================================================== -->
+  <footer class="colophon">
+    <div>
+      <span class="end-mark">End of issue</span>
+      <p>Sources: <a href="#" tabindex="-1">agentic.market</a> · <a href="#" tabindex="-1">x402.org</a> · <a href="#" tabindex="-1">docs.cdp.coinbase.com</a> · <a href="#" tabindex="-1">docs.coingecko.com (x402)</a> · CoinDesk · The Block · CoinGecko x402 ecosystem.</p>
+      <p>Compiled 2026-05-25. Volume / agent counts cited from Coinbase reporting through late April 2026.</p>
+    </div>
+    <div class="stamp">
+      <strong>Vol. 001 · No. 04</strong>
+      All Hallows' edition · Printed by candlelight · 2026
+    </div>
+  </footer>
+
+</div>
+
+<!-- ====================================================================
+     GSAP MOTION LAYER (CDN, SRI-pinned, graceful fallback via gsap.from)
+     ==================================================================== -->
+<script
+  src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js"
+  integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt"
+  crossorigin="anonymous"
+  referrerpolicy="no-referrer"
+  defer></script>
+<script
+  src="https://unpkg.com/gsap@3.12.5/dist/ScrollTrigger.min.js"
+  integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d"
+  crossorigin="anonymous"
+  referrerpolicy="no-referrer"
+  defer></script>
+<script defer>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (typeof gsap === 'undefined') return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    /* ---- Scroll progress thread (ember strand across the top) ---- */
+    var thread = document.getElementById('scrollThread');
+    if (thread) {
+      var maxScroll = function () {
+        return Math.max(
+          document.documentElement.scrollHeight,
+          document.body.scrollHeight
+        ) - window.innerHeight;
+      };
+      var updateThread = function () {
+        var p = maxScroll() > 0 ? (window.scrollY / maxScroll()) : 0;
+        thread.style.width = (p * 100).toFixed(2) + '%';
+      };
+      updateThread();
+      window.addEventListener('scroll', updateThread, { passive: true });
+      window.addEventListener('resize', updateThread);
+    }
+
+    /* ---- Cursor spotlight (subtle pumpkin halo) ---- */
+    var spot = document.getElementById('spotlight');
+    if (spot && window.matchMedia('(hover: hover)').matches) {
+      var sx = window.innerWidth / 2, sy = window.innerHeight / 2;
+      var tx = sx, ty = sy;
+      window.addEventListener('mouseenter', function () { spot.style.opacity = '1'; });
+      window.addEventListener('mousemove', function (e) { tx = e.clientX; ty = e.clientY; });
+      window.addEventListener('mouseleave', function () { spot.style.opacity = '0'; });
+      spot.style.opacity = '1';
+      gsap.ticker.add(function () {
+        sx += (tx - sx) * 0.08;
+        sy += (ty - sy) * 0.08;
+        spot.style.transform = 'translate(' + sx + 'px,' + sy + 'px) translate(-50%,-50%)';
+      });
+    }
+
+    /* ---- Nav fade-in ---- */
+    gsap.from('.nav', { duration: 0.7, opacity: 0, y: -10, ease: 'power2.out' });
+
+    /* ---- Hero entrance ---- */
+    gsap.from('.hero .kicker', { duration: 0.7, opacity: 0, y: 10, delay: 0.15, ease: 'power2.out' });
+    gsap.from('.hero h1', {
+      duration: 1.1, opacity: 0, y: 28, filter: 'blur(8px)',
+      delay: 0.25, ease: 'power3.out'
+    });
+    /* Strike-through highlight draws in after title settles */
+    gsap.from('.hero h1 .strike::after', { duration: 0.6, scaleX: 0, transformOrigin: 'left center', delay: 1.1, ease: 'power2.out' });
+    gsap.from('.hero .lede', { duration: 0.7, opacity: 0, y: 12, delay: 0.55, ease: 'power2.out' });
+    gsap.from('.hero .cta-row .cta', { duration: 0.6, opacity: 0, y: 10, stagger: 0.08, delay: 0.75, ease: 'power2.out' });
+
+    /* ---- KPI strip: stagger entry + count-up reveal ---- */
+    gsap.from('.kpis li', {
+      duration: 0.7, opacity: 0, y: 18, stagger: 0.08, ease: 'power2.out',
+      scrollTrigger: { trigger: '.kpis', start: 'top 88%' }
+    });
+    gsap.utils.toArray('.kpis .num').forEach(function (el, i) {
+      var target = parseFloat(el.getAttribute('data-count'));
+      var decimals = parseInt(el.getAttribute('data-decimals') || '0', 10);
+      var state = { v: 0 };
+      el.textContent = (0).toFixed(decimals);
+      gsap.to(state, {
+        v: target,
+        duration: 1.6,
+        delay: 0.15 + i * 0.08,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '.kpis', start: 'top 88%' },
+        onUpdate: function () {
+          el.textContent = decimals
+            ? state.v.toFixed(decimals)
+            : Math.round(state.v).toLocaleString('en-US');
+        },
+        onComplete: function () {
+          el.textContent = decimals
+            ? target.toFixed(decimals)
+            : Math.round(target).toLocaleString('en-US');
+        }
+      });
+    });
+
+    /* ---- Chapter Roman numerals: pin & glow as the section scrolls past
+            (Scroll-Pinning paradigm, skill section 5) ---- */
+    if (window.matchMedia('(min-width: 881px)').matches) {
+      gsap.utils.toArray('.chapter').forEach(function (chapter) {
+        var ord = chapter.querySelector('.rail .ord');
+        if (!ord) return;
+        ScrollTrigger.create({
+          trigger: chapter,
+          start: 'top 30%',
+          end: 'bottom 70%',
+          pin: chapter.querySelector('.rail'),
+          pinSpacing: false
+        });
+        gsap.from(ord, {
+          duration: 0.8, opacity: 0, x: -30, rotation: -8,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: chapter, start: 'top 80%' }
+        });
+        var tag = chapter.querySelector('.rail .ord-tag');
+        if (tag) {
+          gsap.from(tag, {
+            duration: 0.6, opacity: 0, y: 16, delay: 0.15,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: chapter, start: 'top 80%' }
+          });
+        }
+      });
+    }
+
+    /* ---- Chapter heading + dek ---- */
+    gsap.utils.toArray('.chapter .body > h2, .chapter .body > .dek').forEach(function (el, i) {
+      gsap.from(el, {
+        duration: 0.7, opacity: 0, y: 18, delay: i * 0.05,
+        ease: 'power2.out',
+        scrollTrigger: { trigger: el, start: 'top 88%' }
+      });
+    });
+
+    /* ---- Tier panels: card-stack fan-out from a single stack on scroll ---- */
+    gsap.utils.toArray('.tier').forEach(function (card, i) {
+      gsap.fromTo(card,
+        { opacity: 0, y: 60, rotation: (i - 2) * -2.5, scale: 0.92, transformOrigin: 'bottom center' },
+        {
+          opacity: 1, y: 0, rotation: 0, scale: 1,
+          duration: 0.85, delay: i * 0.08, ease: 'power3.out',
+          scrollTrigger: { trigger: '.tiers', start: 'top 85%' }
+        }
+      );
+    });
+
+    /* ---- Ticker marquee: infinite loop ---- */
+    var track = document.getElementById('ticker-track');
+    if (track) {
+      gsap.to(track, {
+        xPercent: -50,
+        duration: 38,
+        ease: 'none',
+        repeat: -1
+      });
+    }
+
+    /* ---- Saturation bars: draw from 0 → target, sequenced ---- */
+    gsap.utils.toArray('.sat-row').forEach(function (row, i) {
+      var fill = row.querySelector('.sat-bar .fill');
+      if (!fill) return;
+      var target = fill.style.width || '0%';
+      gsap.fromTo(fill,
+        { width: '0%' },
+        {
+          width: target, duration: 1.05, delay: i * 0.07, ease: 'expo.out',
+          scrollTrigger: { trigger: row, start: 'top 90%' }
+        }
+      );
+      gsap.from(row.querySelector('.name'), {
+        duration: 0.5, opacity: 0, x: -12,
+        ease: 'power2.out',
+        scrollTrigger: { trigger: row, start: 'top 90%' }
+      });
+      gsap.from(row.querySelector('.badge'), {
+        duration: 0.5, opacity: 0, scale: 0.7, delay: 0.55 + i * 0.07,
+        ease: 'back.out(2)',
+        scrollTrigger: { trigger: row, start: 'top 90%' }
+      });
+    });
+
+    /* ---- Pull quote: word-by-word scrub reveal (Scrubbing Text Reveals) ---- */
+    var pq = document.querySelector('.pullquote');
+    if (pq) {
+      var splitNodes = function (root) {
+        var out = [];
+        root.childNodes.forEach(function (node) {
+          if (node.nodeType === 3) {
+            var parts = node.textContent.split(/(\s+)/);
+            var frag = document.createDocumentFragment();
+            parts.forEach(function (part) {
+              if (part.length === 0) return;
+              if (/^\s+$/.test(part)) {
+                frag.appendChild(document.createTextNode(part));
+              } else {
+                var s = document.createElement('span');
+                s.className = 'pq-word';
+                s.style.display = 'inline-block';
+                s.style.opacity = '0.12';
+                s.textContent = part;
+                frag.appendChild(s);
+                out.push(s);
+              }
+            });
+            node.parentNode.replaceChild(frag, node);
+          } else if (node.nodeType === 1) {
+            // For wrapping elements like <span class="ember">, recurse and keep styling
+            var nested = splitNodes(node);
+            out = out.concat(nested);
+          }
+        });
+        return out;
+      };
+      var words = splitNodes(pq);
+      gsap.to(words, {
+        opacity: 1,
+        ease: 'none',
+        stagger: { each: 1 / Math.max(words.length, 1) },
+        scrollTrigger: {
+          trigger: pq,
+          start: 'top 82%',
+          end: 'top 38%',
+          scrub: 0.6
+        }
+      });
+    }
+
+    /* ---- Spread cards ---- */
+    gsap.from('.spread .page-card:nth-child(1)', {
+      duration: 0.8, opacity: 0, x: -28, ease: 'power3.out',
+      scrollTrigger: { trigger: '.spread', start: 'top 85%' }
+    });
+    gsap.from('.spread .page-card:nth-child(2)', {
+      duration: 0.8, opacity: 0, x: 28, delay: 0.1, ease: 'power3.out',
+      scrollTrigger: { trigger: '.spread', start: 'top 85%' }
+    });
+
+    /* ---- Legend ---- */
+    gsap.from('.legend li', {
+      duration: 0.5, opacity: 0, y: 8, stagger: 0.06, ease: 'power2.out',
+      scrollTrigger: { trigger: '.legend', start: 'top 90%' }
+    });
+
+    /* ---- Ledger: section rows stamp in, endpoint rows fade ---- */
+    gsap.utils.toArray('table.ledger tr.section-row').forEach(function (row) {
+      gsap.from(row, {
+        duration: 0.55, opacity: 0, scaleX: 0.95, transformOrigin: 'left center',
+        ease: 'power3.out',
+        scrollTrigger: { trigger: row, start: 'top 92%' }
+      });
+    });
+    gsap.utils.toArray('table.ledger tr.endpoint-row').forEach(function (row) {
+      gsap.from(row, {
+        duration: 0.45, opacity: 0, y: 6, ease: 'power2.out',
+        scrollTrigger: { trigger: row, start: 'top 95%' }
+      });
+    });
+
+    /* ---- Manifesto: paper-flip entrance ---- */
+    gsap.from('.manifesto', {
+      duration: 1.0, opacity: 0, y: 30, rotationX: -6,
+      transformPerspective: 800, transformOrigin: 'top center',
+      ease: 'power3.out',
+      scrollTrigger: { trigger: '.manifesto', start: 'top 85%' }
+    });
+    gsap.from('.manifesto ul li', {
+      duration: 0.55, opacity: 0, y: 12, stagger: 0.08, delay: 0.25,
+      ease: 'power2.out',
+      scrollTrigger: { trigger: '.manifesto', start: 'top 85%' }
+    });
+
+    /* ---- Colophon stamp wobble ---- */
+    gsap.from('.colophon .stamp', {
+      duration: 0.8, opacity: 0, scale: 0.6, rotation: -22,
+      ease: 'back.out(1.9)',
+      scrollTrigger: { trigger: '.colophon', start: 'top 90%' }
+    });
+
+    /* ---- Variable-axis title breath (signature continuous motion) ---- */
+    var titleEl = document.querySelector('.hero h1');
+    if (titleEl) {
+      var breath = { soft: 20 };
+      gsap.to(breath, {
+        soft: 60, duration: 5, repeat: -1, yoyo: true, ease: 'sine.inOut',
+        onUpdate: function () {
+          titleEl.style.fontVariationSettings =
+            '"opsz" 144, "SOFT" ' + breath.soft.toFixed(1) + ', "WONK" 0';
+        }
+      });
+    }
+
+    /* ---- Recalculate ScrollTrigger positions once fonts/images settle.
+            Without this, pin starts/ends are computed against pre-font
+            layout, leaving a phantom band of empty scroll past the last
+            section. ---- */
+    var refreshTriggers = function () { ScrollTrigger.refresh(); };
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(refreshTriggers);
+    }
+    window.addEventListener('load', refreshTriggers);
+    setTimeout(refreshTriggers, 600);
+  });
+</script>
+
+</body>
+</html>
