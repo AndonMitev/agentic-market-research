@@ -402,8 +402,14 @@
     gap: 32px;
   }
   .chapter > .rail {
-    /* Pinned by GSAP on desktop; on mobile this collapses inline above */
-    position: relative;
+    /* CSS-sticky pin: no JS, no document-height inflation. */
+    position: sticky;
+    top: 100px;
+    align-self: start;
+    height: max-content;
+  }
+  @media (max-width: 880px) {
+    .chapter > .rail { position: static; top: auto; }
   }
   .chapter > .rail .ord {
     font-family: var(--display);
@@ -1671,34 +1677,28 @@
       });
     });
 
-    /* ---- Chapter Roman numerals: pin & glow as the section scrolls past
-            (Scroll-Pinning paradigm, skill section 5) ---- */
-    if (window.matchMedia('(min-width: 881px)').matches) {
-      gsap.utils.toArray('.chapter').forEach(function (chapter) {
-        var ord = chapter.querySelector('.rail .ord');
-        if (!ord) return;
-        ScrollTrigger.create({
-          trigger: chapter,
-          start: 'top 30%',
-          end: 'bottom 70%',
-          pin: chapter.querySelector('.rail'),
-          pinSpacing: false
-        });
+    /* ---- Chapter Roman numerals: entrance only.
+            The rail itself is pinned via CSS `position: sticky` — no
+            GSAP ScrollTrigger pin (which was inflating document height
+            and leaving phantom scroll past the colophon). ---- */
+    gsap.utils.toArray('.chapter').forEach(function (chapter) {
+      var ord = chapter.querySelector('.rail .ord');
+      if (ord) {
         gsap.from(ord, {
           duration: 0.8, opacity: 0, x: -30, rotation: -8,
           ease: 'power3.out',
           scrollTrigger: { trigger: chapter, start: 'top 80%' }
         });
-        var tag = chapter.querySelector('.rail .ord-tag');
-        if (tag) {
-          gsap.from(tag, {
-            duration: 0.6, opacity: 0, y: 16, delay: 0.15,
-            ease: 'power2.out',
-            scrollTrigger: { trigger: chapter, start: 'top 80%' }
-          });
-        }
-      });
-    }
+      }
+      var tag = chapter.querySelector('.rail .ord-tag');
+      if (tag) {
+        gsap.from(tag, {
+          duration: 0.6, opacity: 0, y: 16, delay: 0.15,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: chapter, start: 'top 80%' }
+        });
+      }
+    });
 
     /* ---- Chapter heading + dek ---- */
     gsap.utils.toArray('.chapter .body > h2, .chapter .body > .dek').forEach(function (el, i) {
